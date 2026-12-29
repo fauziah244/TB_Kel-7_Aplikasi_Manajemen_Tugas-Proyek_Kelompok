@@ -1,56 +1,162 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { FolderKanban, Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
 import { useApp } from '../store/AppContext';
+import { AuthLayout } from '../components/AuthLayout';
+
+const DEMO_ACCOUNTS = [
+  {
+    role: 'Ketua Proyek',
+    name: 'Rizky Pratama',
+    email: 'lead@teamflow.app',
+    note: 'Dapat membuat proyek dan mengelola anggota.',
+  },
+  {
+    role: 'Anggota Tim',
+    name: 'Sari Wulandari',
+    email: 'sari@teamflow.app',
+    note: 'Dapat membuat tugas dan memperbarui status.',
+  },
+];
 
 export const Login = () => {
   const { login } = useApp();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
 
   const submit = (e) => {
     e.preventDefault();
-    if (!email || !password) { setError('Email dan password wajib diisi.'); return; }
-    if (!login(email, password)) { setError('Email atau password salah.'); return; }
+    if (!email.trim() || !password) {
+      setError('Email dan kata sandi wajib diisi.');
+      return;
+    }
+    if (!login(email, password, remember)) {
+      setError('Email atau kata sandi salah. Periksa kembali atau gunakan akun demo.');
+      return;
+    }
     navigate('/');
   };
 
+  const useDemo = (demo) => {
+    setEmail(demo.email);
+    setPassword('password');
+    setError('');
+  };
+
   return (
-    <div className="auth-wrap">
-      <div className="auth-card">
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-          <div className="logo-mark" style={{ width: 52, height: 52 }}><FolderKanban size={26} /></div>
+    <AuthLayout>
+      <div className="auth-kicker">Selamat datang kembali</div>
+      <h2 className="auth-title">Masuk ke TeamFlow</h2>
+      <p className="auth-sub">
+        Gunakan akun Anda untuk melanjutkan pengelolaan proyek dan tugas.
+      </p>
+
+      <form onSubmit={submit} noValidate>
+        <div className="field">
+          <label className="field-label" htmlFor="login-email">
+            <span className="label">Email</span>
+            <input
+              id="login-email"
+              className="input"
+              type="email"
+              autoComplete="email"
+              placeholder="nama@contoh.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError('');
+              }}
+            />
+          </label>
         </div>
-        <div className="auth-title">TeamFlow</div>
-        <div className="auth-sub">Masuk untuk mengelola proyek dan tugas tim</div>
-        <form onSubmit={submit}>
-          <div className="field">
-            <label className="label">Email</label>
-            <input className="input" type="email" placeholder="anda@teamflow.app" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="field">
-            <label className="label">Password</label>
-            <div style={{ position: 'relative' }}>
-              <input className="input" type={showPw ? 'text' : 'password'} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} style={{ paddingRight: 40 }} />
-              <button type="button" className="icon-btn" style={{ position: 'absolute', right: 4, top: 3 }} onClick={() => setShowPw(!showPw)}>
+
+        <div className="field">
+          <label className="field-label" htmlFor="login-password">
+            <span className="label">Kata Sandi</span>
+            <span className="password-wrap">
+              <input
+                id="login-password"
+                className="input"
+                type={showPw ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Masukkan kata sandi"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError('');
+                }}
+              />
+              <button
+                type="button"
+                className="icon-btn icon-btn-sm password-toggle"
+                onClick={() => setShowPw((v) => !v)}
+                aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              >
                 {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
-            </div>
+            </span>
+          </label>
+        </div>
+
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+            />
+            Ingat saya di perangkat ini
+          </label>
+        </div>
+
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
           </div>
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-            <label className="checkbox-row"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ingat Saya</label>
-            <a href="#" onClick={(e) => e.preventDefault()}>Lupa password?</a>
-          </div>
-          {error && <div className="form-error mb">{error}</div>}
-          <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}><LogIn size={16} /> Masuk</button>
-        </form>
-        <p className="muted mt" style={{ textAlign: 'center' }}>Belum punya akun? <Link to="/register">Daftar Sekarang</Link></p>
-        <p className="muted small" style={{ textAlign: 'center', marginTop: 10 }}>Akun demo: lead@teamflow.app / password</p>
+        )}
+
+        <button
+          className="btn btn-primary btn-block"
+          style={{ justifyContent: 'center', marginTop: 4 }}
+          type="submit"
+        >
+          <LogIn size={16} /> Masuk
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        Belum punya akun? <Link to="/register">Daftar sekarang</Link>
+      </p>
+
+      <div className="demo-accounts">
+        <div className="demo-title">
+          <ShieldCheck size={15} /> Akun demo (kata sandi: <code>password</code>)
+        </div>
+        <div className="demo-grid">
+          {DEMO_ACCOUNTS.map((demo) => (
+            <button
+              type="button"
+              key={demo.email}
+              className="demo-account"
+              onClick={() => useDemo(demo)}
+            >
+              <span className="demo-role">{demo.role}</span>
+              <span className="demo-name">{demo.name}</span>
+              <span className="demo-email">{demo.email}</span>
+              <span className="demo-note">{demo.note}</span>
+              <span className="demo-use">Gunakan akun ini</span>
+            </button>
+          ))}
+        </div>
+        <p className="muted small" style={{ marginTop: 10 }}>
+          Lupa kata sandi? Pada versi demo lokal ini, gunakan akun demo di atas
+          atau minta ketua proyek membuatkan akun baru.
+        </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
